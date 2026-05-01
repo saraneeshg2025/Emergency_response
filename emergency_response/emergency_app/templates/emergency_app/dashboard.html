@@ -1,0 +1,182 @@
+{% extends 'emergency_app/base.html' %}
+{% block title %}Dashboard — Emergency Response{% endblock %}
+{% block page_title %}Command Dashboard{% endblock %}
+
+{% block content %}
+<!-- ── Stat Cards ─────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-white" style="background:linear-gradient(135deg,#dc3545,#c82333)">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-2 fw-bold">{{ stats.active_incidents }}</div>
+            <div class="small opacity-75">Active Incidents</div>
+          </div>
+          <i class="fas fa-fire fa-2x opacity-50"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-white" style="background:linear-gradient(135deg,#fd7e14,#e96b00)">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-2 fw-bold">{{ stats.total_alerts }}</div>
+            <div class="small opacity-75">Total Alerts</div>
+          </div>
+          <i class="fas fa-bell fa-2x opacity-50"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-white" style="background:linear-gradient(135deg,#28a745,#1e7e34)">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-2 fw-bold">{{ stats.available_resources }}</div>
+            <div class="small opacity-75">Available Resources</div>
+          </div>
+          <i class="fas fa-tools fa-2x opacity-50"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-white" style="background:linear-gradient(135deg,#6610f2,#5500d4)">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-2 fw-bold">{{ stats.resolved_incidents }}</div>
+            <div class="small opacity-75">Resolved</div>
+          </div>
+          <i class="fas fa-check-circle fa-2x opacity-50"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- ── Active Incidents ─────────────────────────────────── -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h6 class="mb-0 fw-bold"><i class="fas fa-exclamation-triangle text-danger me-2"></i>Active Incidents</h6>
+        <a href="{% url 'incident_create' %}" class="btn btn-sm btn-danger">
+          <i class="fas fa-plus me-1"></i>Report New
+        </a>
+      </div>
+      <div class="card-body p-0">
+        {% if active_incidents %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Incident</th><th>Type</th><th>Severity</th><th>Status</th><th>Location</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for inc in active_incidents %}
+              <tr class="severity-{{ inc.severity }}">
+                <td><strong>{{ inc.title|truncatechars:30 }}</strong><br><small class="text-muted">{{ inc.created_at|timesince }} ago</small></td>
+                <td>{{ inc.get_disaster_type_display }}</td>
+                <td><span class="badge bg-{{ inc.severity_color }}">{{ inc.get_severity_display }}</span></td>
+                <td><span class="badge bg-{{ inc.status_color }}">{{ inc.get_status_display }}</span></td>
+                <td class="small text-muted">{{ inc.location|truncatechars:25 }}</td>
+                <td><a href="{% url 'incident_detail' inc.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+          <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+          <p>No active incidents. Stay vigilant!</p>
+        </div>
+        {% endif %}
+        <div class="p-2 text-end border-top">
+          <a href="{% url 'incident_list' %}" class="btn btn-sm btn-outline-secondary">View All Incidents →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Severity Breakdown + Recent Alerts ──────────────── -->
+  <div class="col-lg-4">
+    <!-- Severity -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0 fw-bold"><i class="fas fa-chart-bar text-primary me-2"></i>Severity Breakdown</h6>
+      </div>
+      <div class="card-body">
+        {% with s=stats.by_severity %}
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-danger fw-semibold">Critical</span><span>{{ s.critical }}</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-danger" style="width:{% if stats.total_incidents %}{% widthratio s.critical stats.total_incidents 100 %}{% else %}0{% endif %}%"></div>
+          </div>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-warning fw-semibold">High</span><span>{{ s.high }}</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-warning" style="width:{% if stats.total_incidents %}{% widthratio s.high stats.total_incidents 100 %}{% else %}0{% endif %}%"></div>
+          </div>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-info fw-semibold">Moderate</span><span>{{ s.moderate }}</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-info" style="width:{% if stats.total_incidents %}{% widthratio s.moderate stats.total_incidents 100 %}{% else %}0{% endif %}%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-success fw-semibold">Low</span><span>{{ s.low }}</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-success" style="width:{% if stats.total_incidents %}{% widthratio s.low stats.total_incidents 100 %}{% else %}0{% endif %}%"></div>
+          </div>
+        </div>
+        {% endwith %}
+      </div>
+    </div>
+
+    <!-- Recent Alerts -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0 fw-bold"><i class="fas fa-bell text-warning me-2"></i>Recent Alerts</h6>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_alerts %}
+          {% for alert in recent_alerts|slice:":5" %}
+          <div class="p-3 border-bottom">
+            <div class="d-flex justify-content-between">
+              <span class="badge bg-{% if alert.alert_type == 'evacuation' %}danger{% elif alert.alert_type == 'warning' %}warning text-dark{% elif alert.alert_type == 'all_clear' %}success{% else %}info{% endif %}">
+                {{ alert.get_alert_type_display }}
+              </span>
+              <small class="text-muted">{{ alert.created_at|timesince }} ago</small>
+            </div>
+            <div class="small mt-1">{{ alert.message|truncatechars:60 }}</div>
+            <div class="small text-muted">📍 {{ alert.target_area }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center py-4 text-muted"><small>No alerts yet.</small></div>
+        {% endif %}
+        <div class="p-2 text-end">
+          <a href="{% url 'alert_list' %}" class="btn btn-sm btn-outline-secondary">All Alerts →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

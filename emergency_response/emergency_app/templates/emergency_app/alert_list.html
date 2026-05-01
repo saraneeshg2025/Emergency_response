@@ -1,0 +1,44 @@
+{% extends 'emergency_app/base.html' %}
+{% block title %}Alerts{% endblock %}
+{% block page_title %}Alert Log{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    {% if alerts %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-dark">
+          <tr><th>Type</th><th>Incident</th><th>Message</th><th>Target Area</th><th>Sent By</th><th>Time</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for alert in alerts %}
+          <tr>
+            <td>
+              <span class="badge bg-{% if alert.alert_type == 'evacuation' %}danger{% elif alert.alert_type == 'warning' %}warning text-dark{% elif alert.alert_type == 'all_clear' %}success{% else %}info{% endif %}">
+                {{ alert.get_alert_type_display }}
+              </span>
+            </td>
+            <td><a href="{% url 'incident_detail' alert.incident.pk %}">{{ alert.incident.title|truncatechars:30 }}</a></td>
+            <td class="small">{{ alert.message|truncatechars:60 }}</td>
+            <td class="small">{{ alert.target_area }}</td>
+            <td class="small">{{ alert.sent_by.get_full_name|default:alert.sent_by.username }}</td>
+            <td class="small text-muted">{{ alert.created_at|date:"d M Y H:i" }}</td>
+            <td>
+              {% if alert.is_active %}<span class="badge bg-success">Active</span>
+              {% else %}<span class="badge bg-secondary">Expired</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="fas fa-bell-slash fa-3x mb-3"></i>
+      <p>No alerts have been broadcast yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

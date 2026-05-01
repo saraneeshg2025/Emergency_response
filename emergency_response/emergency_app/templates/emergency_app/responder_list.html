@@ -1,0 +1,44 @@
+{% extends 'emergency_app/base.html' %}
+{% block title %}Responders{% endblock %}
+{% block page_title %}Responders{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  {% for resp in responders %}
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-3">
+          <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center me-3"
+               style="width:48px;height:48px;font-size:1.2rem;font-weight:700">
+            {{ resp.user.first_name|first|upper }}{{ resp.user.last_name|first|upper }}
+          </div>
+          <div>
+            <strong>{{ resp.user.get_full_name|default:resp.user.username }}</strong>
+            <div class="small text-muted">{{ resp.get_role_display }}</div>
+          </div>
+        </div>
+        <div class="small">
+          {% if resp.department %}<div><i class="fas fa-building me-1 text-muted"></i>{{ resp.department }}</div>{% endif %}
+          {% if resp.phone %}<div><i class="fas fa-phone me-1 text-muted"></i>{{ resp.phone }}</div>{% endif %}
+          <div><i class="fas fa-envelope me-1 text-muted"></i>{{ resp.user.email }}</div>
+        </div>
+        <div class="mt-2">
+          {% if resp.is_available %}
+          <span class="badge bg-success">Available</span>
+          {% else %}
+          <span class="badge bg-secondary">Unavailable</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 text-center py-5 text-muted">
+    <i class="fas fa-users fa-3x mb-3"></i>
+    <p>No responders registered yet.</p>
+    <a href="{% url 'register' %}" class="btn btn-danger">Register First Responder</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

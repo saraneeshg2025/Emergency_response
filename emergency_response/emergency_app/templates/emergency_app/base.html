@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Emergency Response System{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --emergency-red: #dc3545;
+      --emergency-orange: #fd7e14;
+      --sidebar-bg: #1a1a2e;
+      --sidebar-text: #e0e0e0;
+    }
+    body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 250px; min-height: 100vh;
+      background: var(--sidebar-bg);
+      position: fixed; top: 0; left: 0; z-index: 100;
+      padding-top: 1rem;
+      transition: width .3s;
+    }
+    #sidebar .brand {
+      color: #fff; font-size: 1.1rem; font-weight: 700;
+      padding: .75rem 1.2rem;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+      margin-bottom: .5rem;
+    }
+    #sidebar .nav-link {
+      color: var(--sidebar-text); padding: .6rem 1.2rem;
+      border-radius: 6px; margin: .1rem .5rem;
+      transition: background .2s;
+    }
+    #sidebar .nav-link:hover, #sidebar .nav-link.active {
+      background: rgba(255,255,255,.15); color: #fff;
+    }
+    #sidebar .nav-link i { width: 22px; }
+
+    #main-content { margin-left: 250px; padding: 1.5rem; }
+
+    /* ── Topbar ── */
+    .topbar {
+      background: #fff; border-radius: 10px;
+      padding: .75rem 1.2rem; margin-bottom: 1.5rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,.07);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* ── Alert ticker ── */
+    #alert-ticker {
+      position: fixed; bottom: 0; left: 250px; right: 0;
+      z-index: 200; display: none;
+    }
+    .alert-ticker-inner {
+      background: linear-gradient(135deg, #dc3545, #c82333);
+      color: #fff; padding: .6rem 1.2rem;
+      display: flex; justify-content: space-between; align-items: center;
+      animation: slideUp .4s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    /* ── Notification bell ── */
+    #notif-bell { position: relative; cursor: pointer; }
+    #notif-count {
+      position: absolute; top: -6px; right: -8px;
+      background: var(--emergency-red); color: #fff;
+      font-size: .6rem; width: 16px; height: 16px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    }
+    #notif-panel {
+      position: fixed; top: 60px; right: 1.5rem; width: 360px;
+      max-height: 500px; overflow-y: auto;
+      background: #fff; border-radius: 10px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.18);
+      z-index: 1050; display: none;
+    }
+    .notif-item {
+      padding: .75rem 1rem;
+      border-bottom: 1px solid #f0f0f0;
+      animation: fadeIn .3s;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; } }
+
+    /* ── Cards ── */
+    .stat-card {
+      border-radius: 12px; border: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+      transition: transform .2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); }
+    .severity-critical { border-left: 4px solid #dc3545 !important; }
+    .severity-high      { border-left: 4px solid #fd7e14 !important; }
+    .severity-moderate  { border-left: 4px solid #ffc107 !important; }
+    .severity-low       { border-left: 4px solid #28a745 !important; }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<!-- ── Sidebar ────────────────────────────────────────────── -->
+<div id="sidebar">
+  <div class="brand">
+    <i class="fas fa-shield-alt text-danger me-2"></i>Emergency Response
+  </div>
+  <nav class="nav flex-column">
+    <a href="{% url 'dashboard' %}"      class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+      <i class="fas fa-tachometer-alt"></i> Dashboard
+    </a>
+    <a href="{% url 'incident_list' %}"  class="nav-link {% if 'incident' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-exclamation-triangle"></i> Incidents
+    </a>
+    <a href="{% url 'alert_list' %}"     class="nav-link {% if 'alert' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-bell"></i> Alerts
+    </a>
+    <a href="{% url 'resource_list' %}"  class="nav-link {% if 'resource' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-tools"></i> Resources
+    </a>
+    <a href="{% url 'responder_list' %}" class="nav-link {% if 'responder' in request.resolver_match.url_name %}active{% endif %}">
+      <i class="fas fa-users"></i> Responders
+    </a>
+    <hr style="border-color:rgba(255,255,255,.1);margin:.5rem 1rem;">
+    <a href="/admin/" class="nav-link"><i class="fas fa-cog"></i> Admin Panel</a>
+    <a href="{% url 'logout' %}" class="nav-link text-danger"><i class="fas fa-sign-out-alt"></i> Logout</a>
+  </nav>
+</div>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div id="main-content">
+  <div class="topbar">
+    <div>
+      <h5 class="mb-0 fw-bold">{% block page_title %}Dashboard{% endblock %}</h5>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <!-- WS status -->
+      <span id="ws-status" class="badge bg-secondary"><i class="fas fa-circle me-1"></i>Connecting…</span>
+      <!-- Bell -->
+      <div id="notif-bell" onclick="toggleNotifPanel()">
+        <i class="fas fa-bell fa-lg text-secondary"></i>
+        <span id="notif-count" style="display:none">0</span>
+      </div>
+      <span class="text-muted small">{{ user.get_full_name|default:user.username }}</span>
+    </div>
+  </div>
+
+  <!-- Django messages -->
+  {% for msg in messages %}
+  <div class="alert alert-{{ msg.tags }} alert-dismissible fade show" role="alert">
+    {{ msg }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+
+  {% block content %}{% endblock %}
+</div>
+
+<!-- ── Alert Ticker ─────────────────────────────────────────── -->
+<div id="alert-ticker">
+  <div class="alert-ticker-inner">
+    <div>
+      <i class="fas fa-exclamation-circle me-2"></i>
+      <strong id="ticker-title">New Alert</strong>
+      <span id="ticker-message" class="ms-2"></span>
+    </div>
+    <button class="btn btn-sm btn-outline-light" onclick="closeTicker()">✕</button>
+  </div>
+</div>
+
+<!-- ── Notification Panel ────────────────────────────────────── -->
+<div id="notif-panel">
+  <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+    <strong>Live Alerts</strong>
+    <button class="btn btn-sm btn-outline-secondary" onclick="clearNotifications()">Clear</button>
+  </div>
+  <div id="notif-list">
+    <p class="text-muted text-center py-3 small">No alerts yet.</p>
+  </div>
+</div>
+
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+{% if user.is_authenticated %}
+<script>
+// ── WebSocket Real-time Alert System ──────────────────────────
+const wsScheme  = window.location.protocol === 'https:' ? 'wss' : 'ws';
+const wsUrl     = `${wsScheme}://${window.location.host}/ws/alerts/`;
+let   ws        = null;
+let   notifCount = 0;
+let   notifications = [];
+
+function connectWS() {
+  ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    document.getElementById('ws-status').className = 'badge bg-success';
+    document.getElementById('ws-status').innerHTML = '<i class="fas fa-circle me-1"></i>Live';
+  };
+
+  ws.onclose = () => {
+    document.getElementById('ws-status').className = 'badge bg-danger';
+    document.getElementById('ws-status').innerHTML = '<i class="fas fa-circle me-1"></i>Offline';
+    setTimeout(connectWS, 3000); // auto-reconnect
+  };
+
+  ws.onerror = () => {
+    document.getElementById('ws-status').className = 'badge bg-warning text-dark';
+    document.getElementById('ws-status').innerHTML = '<i class="fas fa-circle me-1"></i>Error';
+  };
+
+  ws.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+    handleWsMessage(data);
+  };
+}
+
+function handleWsMessage(data) {
+  if (data.type === 'connection') return;
+
+  let title = '', body = '', color = 'danger';
+
+  if (data.type === 'new_alert') {
+    title = `🚨 ${data.alert_type}`;
+    body  = `${data.incident}: ${data.message}`;
+    color = 'danger';
+    showTicker(title, body);
+  } else if (data.type === 'new_incident') {
+    title = `⚠️ New Incident`;
+    body  = `${data.title} — ${data.location} (${data.severity})`;
+    color = data.severity === 'critical' ? 'danger' : 'warning';
+    showTicker(title, body);
+  } else if (data.type === 'incident_update') {
+    title = `📋 Update: ${data.title}`;
+    body  = data.message;
+    color = 'info';
+  }
+
+  addNotification(title, body, color, data.timestamp);
+}
+
+function showTicker(title, msg) {
+  document.getElementById('ticker-title').textContent  = title;
+  document.getElementById('ticker-message').textContent = msg;
+  document.getElementById('alert-ticker').style.display = 'block';
+  setTimeout(closeTicker, 8000);
+}
+
+function closeTicker() {
+  document.getElementById('alert-ticker').style.display = 'none';
+}
+
+function addNotification(title, body, color, ts) {
+  notifCount++;
+  const countEl = document.getElementById('notif-count');
+  countEl.style.display = 'flex';
+  countEl.textContent   = notifCount;
+
+  const time = ts ? new Date(ts).toLocaleTimeString() : new Date().toLocaleTimeString();
+  const html = `
+    <div class="notif-item">
+      <div class="d-flex justify-content-between">
+        <strong class="text-${color}">${title}</strong>
+        <small class="text-muted">${time}</small>
+      </div>
+      <div class="small text-muted mt-1">${body}</div>
+    </div>`;
+
+  const list = document.getElementById('notif-list');
+  if (list.querySelector('p')) list.innerHTML = '';
+  list.insertAdjacentHTML('afterbegin', html);
+}
+
+function toggleNotifPanel() {
+  const p = document.getElementById('notif-panel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+}
+
+function clearNotifications() {
+  notifCount = 0;
+  document.getElementById('notif-count').style.display = 'none';
+  document.getElementById('notif-list').innerHTML = '<p class="text-muted text-center py-3 small">No alerts yet.</p>';
+  document.getElementById('notif-panel').style.display = 'none';
+}
+
+// Close panel on outside click
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('notif-panel');
+  const bell  = document.getElementById('notif-bell');
+  if (!panel.contains(e.target) && !bell.contains(e.target)) {
+    panel.style.display = 'none';
+  }
+});
+
+connectWS();
+</script>
+{% endif %}
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — Emergency Response</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body { background: linear-gradient(135deg,#1a1a2e,#16213e,#0f3460); min-height:100vh; display:flex; align-items:center; }
+    .card { border-radius:16px; border:none; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+    .reg-header { background:linear-gradient(135deg,#dc3545,#c82333); color:#fff; border-radius:16px 16px 0 0; padding:1.5rem; text-align:center; }
+    .form-control:focus { border-color:#dc3545; box-shadow:0 0 0 .2rem rgba(220,53,69,.25); }
+    .btn-register { background:linear-gradient(135deg,#dc3545,#c82333); border:none; color:#fff; width:100%; padding:.7rem; border-radius:8px; font-weight:600; }
+    .btn-register:hover { opacity:.9; color:#fff; }
+  </style>
+</head>
+<body>
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-7">
+      <div class="card">
+        <div class="reg-header">
+          <i class="fas fa-user-shield fa-2x mb-2"></i>
+          <h4 class="mb-0">Create Responder Account</h4>
+        </div>
+        <div class="card-body p-4">
+          <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">First Name</label>
+                <input type="text" name="first_name" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Last Name</label>
+                <input type="text" name="last_name" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Username</label>
+                <input type="text" name="username" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Email</label>
+                <input type="email" name="email" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Role</label>
+                <select name="role" class="form-select">
+                  <option value="volunteer">Volunteer</option>
+                  <option value="field_officer">Field Officer</option>
+                  <option value="medic">Medic</option>
+                  <option value="coordinator">Coordinator</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Phone</label>
+                <input type="text" name="phone" class="form-control">
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Department</label>
+                <input type="text" name="department" class="form-control" placeholder="e.g. NDRF, Fire Department">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Password</label>
+                <input type="password" name="password1" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Confirm Password</label>
+                <input type="password" name="password2" class="form-control" required>
+              </div>
+            </div>
+            {% if form.errors %}
+            <div class="alert alert-danger mt-3">
+              {% for field, errors in form.errors.items %}
+                {% for e in errors %}<div>{{ e }}</div>{% endfor %}
+              {% endfor %}
+            </div>
+            {% endif %}
+            <button type="submit" class="btn btn-register mt-4">
+              <i class="fas fa-user-plus me-2"></i>Register
+            </button>
+          </form>
+          <div class="text-center mt-3">
+            <a href="{% url 'login' %}" class="text-muted small">Already have an account? Login</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

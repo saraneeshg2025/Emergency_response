@@ -1,0 +1,77 @@
+{% extends 'emergency_app/base.html' %}
+{% block title %}{{ action }} Incident{% endblock %}
+{% block page_title %}{{ action }} Incident{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-danger text-white py-3">
+        <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>{{ action }} Disaster Incident</h5>
+      </div>
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold">Incident Title *</label>
+              <input type="text" name="title" class="form-control" value="{{ form.title.value|default:'' }}" required placeholder="Brief description of the incident">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Disaster Type *</label>
+              <select name="disaster_type" class="form-select">
+                {% for val, label in form.fields.disaster_type.choices %}
+                <option value="{{ val }}" {% if form.disaster_type.value == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Severity *</label>
+              <select name="severity" class="form-select">
+                {% for val, label in form.fields.severity.choices %}
+                <option value="{{ val }}" {% if form.severity.value == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Location *</label>
+              <input type="text" name="location" class="form-control" value="{{ form.location.value|default:'' }}" placeholder="District, State, Country" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Latitude</label>
+              <input type="number" name="latitude" class="form-control" step="any" value="{{ form.latitude.value|default:'' }}" placeholder="e.g. 11.0168">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Longitude</label>
+              <input type="number" name="longitude" class="form-control" step="any" value="{{ form.longitude.value|default:'' }}" placeholder="e.g. 76.9558">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Affected People (estimate)</label>
+              <input type="number" name="affected_people" class="form-control" value="{{ form.affected_people.value|default:0 }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Description *</label>
+              <textarea name="description" class="form-control" rows="4" required placeholder="Detailed situation report…">{{ form.description.value|default:'' }}</textarea>
+            </div>
+          </div>
+
+          {% if form.errors %}
+          <div class="alert alert-danger mt-3">
+            {% for field, errors in form.errors.items %}
+              {% for e in errors %}<div>{{ field }}: {{ e }}</div>{% endfor %}
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-danger px-4">
+              <i class="fas fa-save me-2"></i>{{ action }} Incident
+            </button>
+            <a href="{% url 'incident_list' %}" class="btn btn-outline-secondary px-4">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends 'emergency_app/base.html' %}
+{% block title %}Incidents{% endblock %}
+{% block page_title %}Incident Management{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <input type="text" name="q" class="form-control" placeholder="Search title/location…" value="{{ filters.q }}">
+      </div>
+      <div class="col-md-2">
+        <select name="type" class="form-select">
+          <option value="">All Types</option>
+          {% for val, label in disaster_types %}
+          <option value="{{ val }}" {% if filters.type == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="severity" class="form-select">
+          <option value="">All Severities</option>
+          {% for val, label in severity_levels %}
+          <option value="{{ val }}" {% if filters.severity == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="status" class="form-select">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-search"></i></button>
+      </div>
+      <div class="col-md-2 text-end">
+        <a href="{% url 'incident_create' %}" class="btn btn-danger w-100">
+          <i class="fas fa-plus me-1"></i>Report
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    {% if incidents %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th><th>Title</th><th>Type</th><th>Severity</th><th>Status</th>
+            <th>Location</th><th>Affected</th><th>Reported</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inc in incidents %}
+          <tr class="severity-{{ inc.severity }}">
+            <td class="text-muted small">{{ inc.pk }}</td>
+            <td><strong>{{ inc.title }}</strong></td>
+            <td>{{ inc.get_disaster_type_display }}</td>
+            <td><span class="badge bg-{{ inc.severity_color }}">{{ inc.get_severity_display }}</span></td>
+            <td><span class="badge bg-{{ inc.status_color }}">{{ inc.get_status_display }}</span></td>
+            <td class="small">{{ inc.location }}</td>
+            <td>{{ inc.affected_people|default:"—" }}</td>
+            <td class="small text-muted">{{ inc.created_at|date:"d M Y" }}</td>
+            <td>
+              <a href="{% url 'incident_detail' inc.pk %}" class="btn btn-sm btn-outline-primary">
+                <i class="fas fa-eye"></i>
+              </a>
+              <a href="{% url 'incident_edit' inc.pk %}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-edit"></i>
+              </a>
+              <a href="{% url 'incident_delete' inc.pk %}" class="btn btn-sm btn-outline-danger">
+                <i class="fas fa-trash"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="fas fa-search fa-3x mb-3"></i>
+      <p>No incidents found.</p>
+      <a href="{% url 'incident_create' %}" class="btn btn-danger">Report First Incident</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
